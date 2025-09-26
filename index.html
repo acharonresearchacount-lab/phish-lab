@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Phish Lab — Demo</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial; max-width:720px; margin:40px auto; padding:0 16px; line-height:1.5; }
+    header { background:#f8f9fb; padding:12px 16px; border-radius:8px; margin-bottom:18px; }
+    .disclaimer { color:#8a2b2b; font-weight:700; }
+    form { margin-top:18px; }
+    label { display:block; margin:8px 0; }
+    input { padding:8px; width:100%; max-width:420px; box-sizing:border-box; }
+    button { margin-top:10px; padding:8px 14px; }
+    footer { margin-top:30px; color:#666; font-size:0.9rem; }
+    .log { margin-top:12px; font-family:monospace; white-space:pre-wrap; background:#f4f4f4; padding:8px; border-radius:6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Classroom Phishing Exercise — Educational Lab</h1>
+    <p class="disclaimer">For training only — authorized by instructor. <strong>Do not enter any real credentials.</strong></p>
+  </header>
+
+  <main>
+    <p>This page simulates a phishing landing page for an instructor-approved lab. Submissions are <em>simulated</em> and not stored as real credentials.</p>
+
+    <form id="fakeForm">
+      <label>Email
+        <input type="email" name="email" required placeholder="student@example.com">
+      </label>
+
+      <label>Password
+        <input type="password" name="password" required placeholder="password (do not use a real one)">
+      </label>
+
+      <button type="submit">Sign in</button>
+    </form>
+
+    <div id="result" class="log" aria-live="polite" hidden></div>
+  </main>
+
+  <footer>
+    <p>Project: instructor-approved phishing simulation. Keep records of consent and scope.</p>
+  </footer>
+
+  <script>
+    // Safety-first simulated handler: never send or store real passwords.
+    // This script only shows a simulated result and stores a hashed token (SHA-256) of the email
+    // for demo purposes. It DOES NOT send credentials anywhere.
+    async function sha256hex(message) {
+      const enc = new TextEncoder();
+      const msgUint8 = enc.encode(message);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+
+    const form = document.getElementById('fakeForm');
+    const result = document.getElementById('result');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const email = data.get('email') || '';
+      // never keep password: discard it immediately
+      // create a safe, anonymized token from the email for instructor logs
+      const token = await sha256hex(email.toLowerCase().trim());
+      // simulate "capture" for demonstration only: store token and timestamp in localStorage
+      const record = { token: token, ts: new Date().toISOString() };
+      const log = JSON.parse(localStorage.getItem('phishLabLog') || '[]');
+      log.push(record);
+      localStorage.setItem('phishLabLog', JSON.stringify(log));
+
+      // show simulated message to user
+      result.hidden = false;
+      result.textContent = `Simulated submit captured (anonymized token):\n${JSON.stringify(record, null, 2)}\n\nThis is a local-only record (stored in your browser).`;
+      alert('Simulated submit — no real credentials stored. Check the page for the anonymized token.');
+      // clear the password field immediately
+      form.querySelector('input[type="password"]').value = '';
+    });
+  </script>
+</body>
+</html>
